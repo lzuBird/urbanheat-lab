@@ -1,0 +1,1102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10171a">
+  <title>UrbanHeat Lab — Surface Heat Simulator</title>
+  <link rel="icon" href="data:,">
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #10171a; --panel: #151f23; --inset: #111a1e; --line: #2d3b40;
+  --text: #f0f4ee; --muted: #a7b8ba; --faint: #7d999f;
+  --mint: #9ce5ca; --mint-deep: #203a34; --warm: #ffac78;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-width: 280px; }
+button, select, input { font: inherit; }
+button, a, select, input { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button, select { border: 1px solid var(--line); color: var(--text); }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-visible {
+  outline: 2px solid var(--mint); outline-offset: 3px;
+}
+a { color: var(--mint); }
+button:hover, select:hover { border-color: var(--faint); }
+.top { border-bottom: 1px solid var(--line); background: #121b1e; }
+.top-inner, main { width: min(1512px, 100% - 76px); margin-inline: auto; }
+.top-inner { display: flex; align-items: center; min-height: 70px; justify-content: space-between; gap: 24px; }
+.brand { display: inline-flex; align-items: center; gap: 11px; font-size: 20px; font-weight: 700; letter-spacing: -.6px; color: var(--text); text-decoration: none; white-space: nowrap; }
+.brand strong { color: var(--mint); }
+.brand-icon { display: grid; grid-template-columns: repeat(3, 5px); gap: 2px; border: 1px solid #517069; padding: 6px; border-radius: 7px; transform: rotate(-8deg); }
+.brand-icon i { width: 5px; height: 5px; border-radius: 1px; background: #63938e; }
+.brand-icon i:nth-child(3n+2) { background: #a5dfc3; }
+.brand-icon i:nth-child(3n) { background: #ff9f6c; }
+nav { display: flex; align-self: stretch; gap: 24px; }
+nav a { display: flex; align-items: center; text-decoration: none; border-bottom: 2px solid transparent; color: var(--muted); font-size: 14px; font-weight: 650; padding: 2px 3px 0; white-space: nowrap; }
+nav a:hover, nav a[aria-current="page"] { color: var(--mint); }
+nav a[aria-current="page"] { border-color: var(--mint); }
+.quiet, .primary { padding: 8px 13px; border-radius: 7px; background: #182428; font-size: 13px; font-weight: 650; min-height: 38px; white-space: nowrap; }
+.primary { background: var(--mint); color: #112724; border-color: var(--mint); }
+.primary:hover { background: #b6f4dc; }
+.intro { padding: 28px 0 22px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.eyebrow { color: var(--mint); font: 650 11px/1.4 ui-monospace, Consolas, monospace; letter-spacing: .13em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+.beacon { background: var(--mint); width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex: none; }
+h1 { font-size: clamp(32px,4.1vw,62px); line-height: 1.04; letter-spacing: -.055em; margin: 8px 0 10px; font-weight: 740; }
+h1 em { font-style: normal; color: var(--warm); }
+.intro p, .panel-head p, .hint { color: var(--muted); line-height: 1.45; margin: 0; }
+.intro p { font-size: 14px; }
+.exports { display: flex; gap: 8px; flex-wrap: wrap; }
+.exports button span[aria-hidden] { margin-right: 4px; }
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 15px; }
+.metric { border: 1px solid var(--line); border-radius: 9px; background: var(--panel); padding: 11px 15px; display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; align-items: flex-end; }
+.metric span:first-child { grid-column: 1/-1; color: var(--muted); font-size: 12px; }
+.metric strong { font: 650 clamp(19px, 2.5vw, 29px)/1 Consolas, ui-monospace, monospace; letter-spacing: -.055em; }
+.metric small { font: 12px/1.2 Consolas, monospace; color: var(--muted); }
+.metric .cool { color: var(--mint); }
+.metric .heat { color: var(--warm); }
+.workspace { display: grid; grid-template-columns: minmax(0,1fr) minmax(275px, 320px); gap: 15px; align-items: start; }
+.panel { border: 1px solid var(--line); background: var(--panel); border-radius: 11px; min-width: 0; }
+.panel-head { padding: 15px 17px 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+h2, h3, h4 { margin: 0; letter-spacing: -.025em; }
+h2 { font-size: 19px; }
+h3 { font-size: 17px; }
+.panel-head p { font-size: 12px; margin-top: 3px; }
+.synthetic { flex: none; padding: 5px 8px; border: 1px solid #37574d; border-radius: 5px; font: 650 10px/1.3 Consolas, monospace; background: #1a302b; color: #a7e7ce; display: inline-flex; align-items: center; gap: 6px; }
+.map-toolbar { padding: 0 16px 11px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.segmented { display: flex; gap: 2px; flex-wrap: wrap; border: 1px solid var(--line); background: var(--inset); border-radius: 7px; padding: 3px; }
+.segmented button, .presets button { border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 620; padding: 6px 8px; min-height: 31px; }
+.segmented button:hover { color: var(--text); }
+.segmented button[aria-pressed="true"], .presets button[aria-pressed="true"] { background: var(--mint-deep); color: var(--mint); border-color: #33554c; }
+#map-area { margin-inline: 16px; display: grid; gap: 8px; }
+#map-area.split { grid-template-columns: 1fr 1fr; }
+.map-frame { position: relative; min-width: 0; border-radius: 6px; overflow: hidden; border: 1px solid #526260; background: #233838; }
+.map-frame:focus-within { outline: 2px solid var(--mint); outline-offset: 2px; }
+.map-frame canvas { width: 100%; aspect-ratio: 3/2; display: block; cursor: crosshair; }
+.map-tag { position: absolute; top: 8px; left: 8px; background: #111c20e8; color: #e9f1ed; padding: 5px 7px; border-radius: 4px; font: 11px Consolas, monospace; pointer-events: none; }
+.map-key { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; }
+.map-legend { padding: 11px 16px; display: grid; grid-template-columns: minmax(125px, 230px) 1fr; align-items: center; gap: 10px 18px; min-height: 58px; }
+.map-legend.discrete { grid-template-columns: 1fr; }
+.ramp { height: 9px; border-radius: 2px; }
+.ticks { display: flex; justify-content: space-between; font: 11px/1.5 Consolas, monospace; color: var(--muted); }
+.legend-label, .legend-item { color: var(--muted); font-size: 11px; }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; display: inline-block; border-radius: 2px; flex: none; }
+.inspect { min-height: 57px; border-top: 1px solid var(--line); padding: 11px 16px; font-size: 12px; color: var(--muted); display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; }
+.inspect b { color: var(--text); }
+.controls .panel-head { border-bottom: 1px solid var(--line); }
+.control-body { padding: 13px 16px; }
+.field-label, .preset-title { font-size: 12px; font-weight: 650; }
+select { width: 100%; color: var(--text); background: var(--inset); border-radius: 6px; min-height: 36px; padding: 5px 8px; margin-top: 5px; }
+.hint { font-size: 11px; margin: 7px 0 3px; }
+.slider { padding: 11px 0 8px; border-bottom: 1px solid var(--line); }
+.slider div:first-child { display: flex; justify-content: space-between; gap: 5px; align-items: center; }
+.slider label { font-size: 12px; font-weight: 650; }
+.slider output { color: var(--mint); font: 12px Consolas, monospace; padding: 2px 6px; background: var(--mint-deep); border-radius: 4px; white-space: nowrap; }
+.slider input { width: 100%; accent-color: var(--mint); margin: 7px 0 0; }
+.preset-title { margin: 12px 0 6px; }
+.presets { display: flex; flex-wrap: wrap; gap: 5px; }
+.presets button { background: var(--inset); border-color: var(--line); }
+.reset { width: 100%; padding: 7px; margin-top: 12px; background: transparent; border-radius: 6px; font-size: 12px; color: var(--muted); min-height: 32px; }
+.page { padding: 17px; }
+.page > p, .callout p { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 5px 0 12px; }
+.charts, .plan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.chart, .sheet, .plan-card { min-width: 0; padding: 13px; border-radius: 7px; border: 1px solid var(--line); background: var(--inset); }
+.chart p, .plan-card p, .sheet p, .sheet li { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.chart p { margin: 4px 0; min-height: 18px; }
+.chart canvas { display: block; width: 100%; height: 220px; }
+.chart table, .sheet table { margin-top: 7px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 8px 7px; text-align: left; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 650; }
+td.num { font-family: Consolas, monospace; white-space: nowrap; }
+.plan-card strong { color: var(--mint); font: 650 24px Consolas, monospace; }
+.section-title { margin: 18px 0 6px; }
+.callout { margin-top: 13px; padding: 10px 12px 1px; border-left: 3px solid var(--mint); background: #1d302d; }
+.method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.formula { font: 14px/1.5 Consolas, monospace; color: var(--mint); overflow-wrap: anywhere; }
+footer { padding: 15px 0 23px; display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; color: var(--muted); font: 11px/1.4 Consolas, monospace; }
+#notice { position: fixed; right: 12px; bottom: 12px; max-width: calc(100% - 24px); padding: 10px 14px; background: var(--mint-deep); color: var(--mint); border: 1px solid #52786b; border-radius: 6px; z-index: 3; overflow-wrap: anywhere; pointer-events: none; }
+@media (max-width: 1030px) {
+  .top-inner, main { width: calc(100% - 38px); }
+  .workspace { grid-template-columns: minmax(0,1fr) minmax(234px, 265px); }
+}
+@media (max-width: 760px) {
+  .top-inner, main { width: calc(100% - 24px); }
+  .top-inner { flex-wrap: wrap; gap: 0 12px; padding-top: 9px; }
+  nav { order: 3; width: 100%; min-height: 40px; justify-content: space-between; gap: 4px; }
+  nav a { font-size: 12px; }
+  .intro { padding: 22px 0 15px; align-items: flex-start; flex-direction: column; gap: 11px; }
+  .metrics { gap: 6px; }
+  .metric { grid-template-columns: 1fr; padding: 8px; align-content: start; }
+  .metric span:first-child, .metric small { font-size: 10px; }
+  .workspace, .charts, .plan-grid, .method-grid { grid-template-columns: minmax(0,1fr); }
+  .panel-head, .map-toolbar { padding-inline: 10px; }
+  #map-area { margin-inline: 10px; }
+  .map-legend { padding-inline: 10px; grid-template-columns: minmax(0,1fr); gap: 5px; }
+  .inspect { padding-inline: 10px; }
+  #map-area.split { grid-template-columns: minmax(0,1fr); }
+}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="#map" aria-label="UrbanHeat Lab">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span>UrbanHeat <strong>Lab</strong></span>
+      </a>
+      <nav id="nav" aria-label="Workspace"></nav>
+      <button id="language" class="quiet" type="button">中文</button>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <div>
+        <div class="eyebrow"><span class="beacon"></span><span data-t="workspace"></span></div>
+        <h1><span data-t="hero"></span><em>.</em></h1>
+        <p data-t="intro"></p>
+      </div>
+      <div class="exports">
+        <button type="button" class="quiet" id="csv"><span aria-hidden="true">↓</span> CSV</button>
+        <button type="button" class="primary" id="report"><span aria-hidden="true">↓</span> <span data-t="report"></span></button>
+      </div>
+    </section>
+    <div id="metrics" class="metrics" aria-live="polite"></div>
+    <section id="map-page" class="workspace">
+      <article class="panel map-card">
+        <div class="panel-head">
+          <div><h2 data-t="atlas"></h2><p data-t="atlasSub"></p></div>
+          <span class="synthetic"><span class="beacon"></span><span data-t="synthetic"></span></span>
+        </div>
+        <div class="map-toolbar">
+          <div id="layers" class="segmented" aria-label="Map layer"></div>
+          <div id="views" class="segmented views" aria-label="Map comparison"></div>
+        </div>
+        <div id="map-area"></div>
+        <div id="map-legend" class="map-legend"></div>
+        <div id="inspect" class="inspect" aria-live="polite"></div>
+      </article>
+      <aside class="panel controls">
+        <div class="panel-head"><div><h2 data-t="scenario"></h2><p data-t="scenarioSub"></p></div></div>
+        <div class="control-body">
+          <label class="field-label" for="scope" data-t="scope"></label>
+          <select id="scope"></select>
+          <p class="hint" data-t="sequential"></p>
+          <div id="sliders"></div>
+          <div class="preset-title" data-t="presets"></div>
+          <div id="presets" class="presets"></div>
+          <button class="reset" id="reset" type="button"><span aria-hidden="true">↺</span> <span data-t="reset"></span></button>
+        </div>
+      </aside>
+    </section>
+    <section id="analysis-page" class="panel page" hidden></section>
+    <section id="planning-page" class="panel page" hidden></section>
+    <section id="method-page" class="panel page" hidden></section>
+    <footer><span data-t="footer"></span><span data-t="footerScale"></span></footer>
+    <div id="notice" role="status" hidden></div>
+  </main>
+  <noscript>This lab requires JavaScript.</noscript>
+<script>
+/* Deterministic synthetic geography and surface-energy calculations. */
+(function (root) {
+  'use strict';
+  const W = 96, H = 64, CELL = 100, SEED = 20261226, HOT = 48;
+  const classes = ['core', 'residential', 'industrial', 'park', 'water', 'fringe'];
+  const controls = {
+    veg: { min: 0, max: 30, test: 10 },
+    building: { min: -25, max: 15, test: -10 },
+    impervious: { min: -35, max: 15, test: -10 },
+    albedo: { min: 0, max: 22, test: 10 }
+  };
+  const defaults = { veg: 0, building: 0, impervious: 0, albedo: 0, scope: 'developed' };
+  const presets = {
+    canopy: { ...defaults, veg: 20, impervious: -12 },
+    reflective: { ...defaults, albedo: 16 },
+    combined: { ...defaults, veg: 18, building: -8, impervious: -20, albedo: 12 }
+  };
+  const physics = { airC: 30, solar: 760, skyLW: 395, sigma: 5.670374419e-8 };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const sq = x => x * x;
+  const average = values => values.reduce((a, b) => a + b, 0) / values.length;
+
+  function random(seed) {
+    let state = seed >>> 0;
+    return () => {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
+  }
+
+  function river(x) {
+    return 44 - 0.16 * x + 5.1 * Math.sin(x / 14 + 0.8) + 2.5 * Math.sin(x / 7 + 1.1);
+  }
+
+  function generate(seed = SEED) {
+    const rng = random(seed);
+    const noiseGrid = Array.from({ length: 15 * 11 }, rng);
+    const ease = f => f * f * (3 - 2 * f);
+    function noise(x, y) {
+      const i = Math.floor(x / 7), j = Math.floor(y / 7);
+      const u = ease(x / 7 - i), v = ease(y / 7 - j);
+      const a = noiseGrid[j * 15 + i], b = noiseGrid[j * 15 + i + 1];
+      const c = noiseGrid[(j + 1) * 15 + i], d = noiseGrid[(j + 1) * 15 + i + 1];
+      return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v - 0.5;
+    }
+    const cells = [];
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const n = noise(x, y), grain = rng() - 0.5;
+        const core = sq((x - 47) / 16) + sq((y - 24) / 13);
+        const industrial = sq((x - 74) / 17) + sq((y - 44) / 10);
+        const parks = Math.min(
+          sq((x - 25) / 12) + sq((y - 19) / 8),
+          sq((x - 62) / 8) + sq((y - 14) / 7),
+          sq((x - 33) / 12) + sq((y - 51) / 7)
+        );
+        const center = sq((x - 48) / 48) + sq((y - 32) / 31);
+        const water = Math.abs(y - river(x)) < 1.35 + 0.45 * Math.sin(x / 16) ||
+          sq((x - 16) / 8) + sq((y - 44) / 5) < 1 + n * 0.35;
+        let type = 'residential';
+        if (water) type = 'water';
+        else if (parks < 1 + n * 0.7) type = 'park';
+        else if (industrial < 1 + n * 0.55) type = 'industrial';
+        else if (core < 1 + n * 0.65) type = 'core';
+        else if (center > 0.87 + n * 0.7) type = 'fringe';
+        const prior = {
+          core: [0.10, 0.88, 0.53, 0.16], residential: [0.32, 0.59, 0.29, 0.21],
+          industrial: [0.085, 0.88, 0.46, 0.17], park: [0.77, 0.12, 0.025, 0.19],
+          water: [0, 0, 0, 0.08], fringe: [0.63, 0.20, 0.065, 0.22]
+        }[type];
+        const isRoad = !water && (Math.abs((x + 0.19 * y) % 11 - 4) < 0.6 ||
+          Math.abs((y + 0.14 * x) % 10 - 3) < 0.55);
+        const hardening = n * 0.23 + grain * 0.045 + (isRoad ? 0.055 : 0);
+        const impervious = water ? 0 : clamp(prior[1] + hardening, 0.03, 0.97);
+        const veg = water ? 0 : clamp(prior[0] - hardening * 0.88 + grain * 0.045, 0, 1 - impervious);
+        const building = water ? 0 : clamp(prior[2] + n * 0.17 + grain * 0.027, 0, impervious);
+        cells.push({ id: y * W + x, x, y, type, veg, impervious, building,
+          albedo: clamp(prior[3] - n * 0.055 + grain * 0.035, 0.05, 0.9), road: isRoad });
+      }
+    }
+    return cells;
+  }
+
+  function adjust(cell, params, local = null) {
+    const developed = ['core', 'industrial', 'residential'].includes(cell.type);
+    const eligible = params.scope === 'land' || (params.scope === 'developed' && developed) ||
+      cell.type === params.scope;
+    if (cell.type === 'water' || (!eligible && !local)) return cell;
+    const shift = key => clamp(Number(params[key]) || 0, controls[key].min, controls[key].max) / 100;
+    const building = clamp(cell.building + shift('building'), 0, 1);
+    const impervious = clamp(cell.impervious + shift('impervious') - (local || 0), building, 1);
+    const veg = clamp(cell.veg + shift('veg') + (local || 0), 0, 1 - impervious);
+    const albedo = clamp(cell.albedo + shift('albedo'), 0.05, 0.9);
+    return { ...cell, building, impervious, veg, albedo };
+  }
+
+  function energy(cell) {
+    const water = cell.type === 'water';
+    const { veg, impervious, building, albedo } = cell;
+    const open = 1 - veg - impervious;
+    const emissivity = water ? 0.985 : 0.94 * impervious + 0.98 * veg + 0.96 * open;
+    const absorbed = (1 - albedo) * physics.solar * (1 - 0.22 * veg);
+    const latent = water ? 365 : 325 * veg + 83 * open + 22 * impervious;
+    const storage = water ? 225 : 95 * impervious + 38 * veg + 65 * open;
+    const anthropogenic = 45 * building;
+    const exchange = water ? 13 : 15 - 4 * building;
+    return { emissivity, absorbed, latent, storage, anthropogenic, exchange };
+  }
+
+  function residual(t, e) {
+    return e.absorbed + e.emissivity * (physics.skyLW - physics.sigma * (t + 273.15) ** 4) +
+      e.anthropogenic - e.latent - e.storage - e.exchange * (t - physics.airC);
+  }
+
+  function surface(cell) {
+    const e = energy(cell);
+    let lo = -30, hi = 115;
+    for (let i = 0; i < 32; i++) {
+      const mid = (lo + hi) / 2;
+      if (residual(mid, e) > 0) lo = mid;
+      else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  function evaluate(cells, params = defaults, treatment = new Set()) {
+    return cells.map(cell => {
+      const c = adjust(cell, params, treatment.has(cell.id) ? 0.12 : null);
+      return { ...c, temp: surface(c) };
+    });
+  }
+
+  function summary(cells) {
+    const land = cells.filter(c => c.type !== 'water');
+    const temps = land.map(c => c.temp).sort((a, b) => a - b);
+    const hot = land.filter(c => c.temp >= HOT).length;
+    return { mean: average(temps), p95: temps[Math.ceil(temps.length * 0.95) - 1],
+      hot, pct: 100 * hot / land.length, count: land.length, veg: average(land.map(c => c.veg)) };
+  }
+
+  function statistics(cells, baseline) {
+    const land = cells.filter(c => c.type !== 'water');
+    const baseLand = baseline.filter(c => c.type !== 'water');
+    const low = 16, high = 76, step = 3;
+    const bins = (high - low) / step;
+    function histogram(list) {
+      const counts = Array(bins).fill(0);
+      for (const c of list) counts[clamp(Math.floor((c.temp - low) / step), 0, bins - 1)]++;
+      return counts;
+    }
+    const vMean = average(land.map(c => c.veg)), tMean = average(land.map(c => c.temp));
+    let cov = 0, v = 0, t = 0;
+    for (const c of land) {
+      cov += (c.veg - vMean) * (c.temp - tMean);
+      v += sq(c.veg - vMean);
+      t += sq(c.temp - tMean);
+    }
+    const groups = classes.map(type => {
+      const active = cells.filter(c => c.type === type);
+      const base = baseline.filter(c => c.type === type);
+      return { type, n: active.length, baseline: average(base.map(c => c.temp)),
+        current: average(active.map(c => c.temp)) };
+    });
+    return { low, high, step, baseline: histogram(baseLand), current: histogram(land), groups,
+      pointSample: land.filter((_, i) => i % 5 === 0), r: cov / Math.sqrt(v * t) };
+  }
+
+  function sensitivity(cells, params, current) {
+    return Object.entries(controls).map(([key, rule]) => {
+      const original = Number(params[key]) || 0;
+      const forward = original + rule.test;
+      const step = forward >= rule.min && forward <= rule.max ? rule.test : -rule.test;
+      const result = summary(evaluate(cells, { ...params, [key]: original + step }));
+      return { key, step, delta: result.mean - current.mean, hot: result.pct - current.pct };
+    });
+  }
+
+  function comparePlans(cells, baseline) {
+    const eligible = baseline.filter(c => ['core', 'industrial', 'residential'].includes(c.type) &&
+      c.impervious - c.building >= 0.12);
+    const count = Math.min(360, eligible.length);
+    const rank = [...eligible].sort((a, b) => b.temp - a.temp || a.id - b.id);
+    const targeted = new Set(rank.slice(0, count).map(c => c.id));
+    const dispersed = new Set(Array.from({ length: count }, (_, i) =>
+      eligible[Math.floor((i + 0.5) * eligible.length / count)].id));
+    const base = summary(baseline);
+    const plans = [targeted, dispersed].map(mask => {
+      const result = summary(evaluate(cells, defaults, mask));
+      return { mask, count, area: count * 0.12 * CELL ** 2 / 1e6,
+        meanDelta: result.mean - base.mean, hotDelta: result.pct - base.pct };
+    });
+    return { targeted: plans[0], dispersed: plans[1] };
+  }
+
+  function hotspots(cells, baseline) {
+    const visited = new Uint8Array(cells.length);
+    const result = [];
+    for (const start of cells) {
+      if (visited[start.id] || start.type === 'water' || start.temp < HOT) continue;
+      const queue = [start];
+      visited[start.id] = 1;
+      let peak = start, total = 0, delta = 0;
+      const types = Object.fromEntries(classes.map(key => [key, 0]));
+      for (let i = 0; i < queue.length; i++) {
+        const c = queue[i];
+        total += c.temp;
+        delta += c.temp - baseline[c.id].temp;
+        types[c.type]++;
+        if (c.temp > peak.temp) peak = c;
+        for (const [x, y] of [[c.x - 1, c.y], [c.x + 1, c.y], [c.x, c.y - 1], [c.x, c.y + 1]]) {
+          if (x < 0 || x >= W || y < 0 || y >= H) continue;
+          const n = cells[y * W + x];
+          if (visited[n.id] || n.type === 'water' || n.temp < HOT) continue;
+          visited[n.id] = 1;
+          queue.push(n);
+        }
+      }
+      result.push({ peak, count: queue.length, mean: total / queue.length,
+        change: delta / queue.length, type: classes.reduce((a, b) => types[b] > types[a] ? b : a) });
+    }
+    return result.sort((a, b) => b.count - a.count || b.peak.temp - a.peak.temp || a.peak.id - b.peak.id);
+  }
+
+  const api = { W, H, CELL, SEED, HOT, classes, controls, defaults, presets, physics, clamp, generate,
+    adjust, energy, residual, surface, evaluate, summary, statistics, sensitivity, comparePlans, hotspots };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.UrbanHeat = api;
+})(globalThis);
+
+
+/* English and Simplified Chinese interface strings. */
+const labels = {
+  en: {
+    workspace: 'SPATIAL SIMULATION WORKSPACE', hero: 'Urban surface heat',
+    intro: 'Explore how land cover changes the thermal landscape of a synthetic city.',
+    report: 'Analysis report', map: 'Simulator', analysis: 'Analysis', planning: 'Planning', method: 'Methodology',
+    atlas: 'Surface heat atlas', atlasSub: 'Aster Basin · Local metric grid · 96 × 64 cells',
+    synthetic: 'Synthetic Data', scenario: 'Scenario controls', scenarioSub: 'Adjust the working scenario in real time.',
+    scope: 'Intervention area', developed: 'Developed districts', land: 'All land cells',
+    sequential: 'Changes are in percentage points. Land-cover constraints may limit the change.',
+    veg: 'Vegetation cover', building: 'Building footprint', impervious: 'Impervious cover', albedo: 'Surface albedo',
+    presets: 'Scenario presets', canopy: 'Greening', reflective: 'Cool surfaces', combined: 'Combined', reset: 'Restore baseline',
+    surface: 'Surface temp.', diff: 'Change', use: 'Land use', base: 'Baseline', current: 'Scenario', split: 'Side by side',
+    core: 'City centre', residential: 'Residential', industrial: 'Industrial', park: 'Park', water: 'Water', fringe: 'Green fringe',
+    mean: 'Mean land surface temperature', hot: 'Land at or above 48 °C', p95: '95th percentile surface temperature',
+    deltaNote: 'Δ scenario − baseline', fixedScale: 'Fixed scale for both scenarios', changeScale: 'Scenario − baseline. Blue = cooler.',
+    query: 'Click or tap a cell to inspect it. With the map focused, use the arrow keys.',
+    cell: 'Cell', eas: 'E', nor: 'N', footer: 'Synthetic Data · Seed 20261226 · Daytime surface model',
+    footerScale: '100 m / cell · No geographic CRS', downloaded: 'Download prepared', nojs: 'This lab requires JavaScript.',
+    analysisIntro: 'Compare distributions and test how the current land surface responds to individual parameter shifts.',
+    histogram: 'Surface temperature distribution', histNote: 'Land cells · 3 °C bins · Baseline outline / scenario fill',
+    scatter: 'Vegetation and surface temperature', scatterNote: 'Pearson r across all land cells', points: 'Every fifth land cell plotted.',
+    groups: 'Land-use temperature means', classes: 'Land use', count: 'Cells', baselineC: 'Baseline °C', currentC: 'Scenario °C',
+    sensitivity: 'Local parameter sensitivity', sensNote: 'Change one requested setting at a time in the active area. At slider bounds the step reverses.',
+    shift: 'Shift (pp)', dMean: 'Δ mean °C', dHot: 'Δ hot land (pp)', correlation: 'Synthetic correlations reflect the model and landscape generator. They cannot establish real-world causation.',
+    planningIntro: 'Find contiguous hot areas in the active scenario and compare two greening allocations on the baseline.',
+    targeted: 'Hottest-first greening', dispersed: 'Dispersed greening', treated: 'eligible cells treated',
+    conversion: 'km² converted from non-building pavement to vegetation', showPlan: 'Show treatment sites',
+    planBasis: 'Both plans convert 12 percentage points per selected cell. Hottest-first sorts by baseline temperature. Dispersed samples evenly through the eligible row-major list.',
+    cluster: 'Hotspot clusters', clusterNote: 'Four-edge connectivity on land at or above 48 °C. Sorted by cell count, then peak.',
+    rank: 'Rank', area: 'Area km²', peak: 'Peak °C', district: 'Dominant land use', locate: 'Inspect peak', noHot: 'No land meets the selected analysis threshold.',
+    priorities: 'Planning interpretation', advice: 'Prioritize field checks in persistent large clusters. Review plantable pavement, water demand and pedestrian exposure before choosing sites.',
+    planChoice: (mean, hot) => mean === hot ? mean + ' leads on both metrics in this run.' :
+      mean + ' gives more mean cooling. ' + hot + ' moves more land below the threshold.',
+    methodIntro: 'A steady daytime surface-energy experiment with uniform forcing and reproducible synthetic inputs.',
+    geography: 'Synthetic geography', geographyText: 'Seeded interpolated noise varies cover across a river, lake, dense centre, residential districts, industrial zone, parks and a greener fringe. Each cell represents 100 × 100 m in a local planar grid.',
+    equation: 'Surface energy balance', equationText: 'Absorbed sunlight and net longwave radiation balance prescribed latent heat, storage and sensible exchange, with a building-related heat term. Bisection solves for surface temperature.',
+    forces: 'Fixed daytime forcing', forceText: 'Incoming sunlight 760 W/m², downwelling longwave 395 W/m² and prescribed reference air temperature 30 °C. The illustrated hot threshold of 48 °C applies to land surface only.',
+    limits: 'Interpretation and limits', limitText: 'Coefficients are illustrative. The model covers one daytime forcing, with no weather evolution, advection, urban-canyon radiative transfer or observed calibration. Results depict scenario response of surface temperature. Air temperature is a fixed input.',
+    source: 'Scientific background', params: 'Scenario settings', document: 'Scenario analysis report', cover: 'Effective land vegetation',
+    pp: 'pp', reportMap: 'Scenario surface raster', thresholdNote: '48 °C is an illustrative analysis cutoff for land surface temperature.',
+    planLayer: 'Treatment', selected: 'Selected treatment', planPreview: 'Overlay shows baseline treatment sites. Working scenario statistics are unchanged.',
+    show: 'Show', km: 'km', landCells: 'Land cells', legendVeg: 'Vegetation cover (%)', legendImp: 'Impervious cover (%)'
+  },
+  zh: {
+    workspace: '空间模拟工作台', hero: '城市地表热环境',
+    intro: '探索土地覆盖变化如何影响一座虚拟城市的地表温度格局。',
+    report: '分析报告', map: '模拟器', analysis: '统计分析', planning: '规划决策', method: '科学方法',
+    atlas: '地表热环境地图', atlasSub: '紫苑盆地 · 本地米制网格 · 96 × 64 栅格',
+    synthetic: 'Synthetic Data · 合成数据', scenario: '情景控制', scenarioSub: '实时调整当前工作情景。',
+    scope: '干预范围', developed: '已开发区域', land: '全部陆地',
+    sequential: '改变量以百分点表示。土地覆盖约束可能限制实际改变量。',
+    veg: '植被覆盖率', building: '建筑基底率', impervious: '不透水面比例', albedo: '地表反照率',
+    presets: '情景预设', canopy: '增绿', reflective: '高反照率', combined: '综合改造', reset: '恢复基准',
+    surface: '地表温度', diff: '温差', use: '土地利用', base: '基准', current: '情景', split: '并排对照',
+    core: '城市中心', residential: '住宅区', industrial: '工业区', park: '公园', water: '水体', fringe: '绿色城郊',
+    mean: '陆地平均地表温度', hot: '地表温度达到 48 °C 的陆地', p95: '地表温度第 95 百分位',
+    deltaNote: 'Δ 情景 − 基准', fixedScale: '两种情景使用固定色阶', changeScale: '情景 − 基准，蓝色表示降温。',
+    query: '点击或轻触栅格查询。地图获得焦点后可使用方向键。',
+    cell: '栅格', eas: '东坐标', nor: '北坐标', footer: 'Synthetic Data · 随机种子 20261226 · 日间地表模型',
+    footerScale: '100 米 / 栅格 · 本地坐标系，无地理 CRS', downloaded: '已生成下载文件', nojs: '本平台需要 JavaScript。',
+    analysisIntro: '比较温度分布，检验当前地表对单一参数变动的响应。',
+    histogram: '地表温度频率分布', histNote: '陆地栅格 · 3 °C 分组 · 空心为基准，实心为情景',
+    scatter: '植被覆盖率与地表温度', scatterNote: '所有陆地栅格的 Pearson r', points: '每隔 5 个陆地栅格绘制 1 个点。',
+    groups: '不同土地利用类型的平均温度', classes: '土地利用', count: '栅格数', baselineC: '基准 °C', currentC: '情景 °C',
+    sensitivity: '局部参数敏感性', sensNote: '在选定范围内，每次仅调整一个参数。到达滑块边界时，改用反向步长。',
+    shift: '步长（百分点）', dMean: '平均温差 °C', dHot: '高温占比变化（百分点）', correlation: '合成数据的相关性由模型和城市生成规则共同决定，不能证明现实中的因果关系。',
+    planningIntro: '识别当前情景中的连续高温区，并在同一基准上比较两种绿化布局。',
+    targeted: '最热栅格优先', dispersed: '分散式绿化', treated: '个栅格纳入改造',
+    conversion: '平方千米非建筑硬化面转为植被', showPlan: '查看改造位置',
+    planBasis: '两种方案均在每个选中栅格内改造 12 个百分点。最热优先按基准温度排序，分散方案按行列顺序等间隔抽样。',
+    cluster: '连续高温区', clusterNote: '对温度达到 48 °C 的陆地进行四邻域连通划分。按栅格数排序，同规模时按峰值排序。',
+    rank: '排名', area: '面积 km²', peak: '峰值 °C', district: '主要用地', locate: '定位峰值', noHot: '当前没有陆地栅格达到高温阈值。',
+    priorities: '规划解读', advice: '优先实地核查持续存在的大型高温区，确认可改造路面、用水需求及行人的热暴露后再筛选点位。',
+    planChoice: (mean, hot) => mean === hot ? '本次模拟中，两项指标均以「' + mean + '」方案表现最佳。' :
+      '「' + mean + '」带来的平均降温更大。「' + hot + '」让更多陆地降到高温阈值以下。',
+    methodIntro: '采用均一气象输入的稳态日间地表能量实验，合成数据可复现。',
+    geography: '合成地理空间', geographyText: '固定随机种子的插值噪声为空间分区添加变化。地图包括河流、湖泊、高密度中心、住宅、工业区、公园和绿色城郊。每个本地平面栅格为 100 × 100 米。',
+    equation: '地表能量平衡', equationText: '短波吸收、长波净辐射和建筑相关热量，与预设的潜热、热储存及显热交换相平衡。通过二分法求解地表温度。',
+    forces: '固定日间气象输入', forceText: '入射短波为 760 W/m²，下行长波为 395 W/m²，参考空气温度为 30 °C。48 °C 是仅适用于陆地地表的示例阈值。',
+    limits: '结果解释与局限', limitText: '系数为示例设定。模型只考虑一个日间气象状态，未模拟天气演变、平流或街谷辐射传输，也未用观测资料校准。输出表示地表温度的情景响应，空气温度是固定输入。',
+    source: '科学背景', params: '情景设置', document: '情景分析报告', cover: '实际陆地植被比例',
+    pp: '百分点', reportMap: '情景地表温度栅格', thresholdNote: '48 °C 是陆地地表温度的示例分析阈值。',
+    planLayer: '改造点位', selected: '选中的改造栅格', planPreview: '叠加显示基准上的改造位置，工作情景的统计未变化。',
+    show: '查看', km: '千米', landCells: '陆地栅格数', legendVeg: '植被覆盖率（%）', legendImp: '不透水面比例（%）'
+  }
+};
+
+
+/* Canvas cartography and charts. Geometry is generated by the model. */
+const landColors = {
+  core: '#ffac74', residential: '#c5a987', industrial: '#e37c84',
+  park: '#5db88e', water: '#266d89', fringe: '#8a9d66'
+};
+const palettes = {
+  surface: { min: 26, max: 58, stops: ['#233d73', '#357e8b', '#86b998', '#f1d58f', '#f79a60', '#b42e43'] },
+  diff: { min: -10, max: 10, stops: ['#2674ab', '#7cc5dc', '#e2e8d9', '#fba96e', '#ab3950'] },
+  veg: { min: 0, max: 100, stops: ['#293335', '#42665e', '#64a47e', '#bee29c'] },
+  impervious: { min: 0, max: 100, stops: ['#343843', '#73657d', '#be928b', '#ffd3a1'] }
+};
+for (const scale of Object.values(palettes)) {
+  const rgb = scale.stops.map(s => s.slice(1).match(/../g).map(x => parseInt(x, 16)));
+  scale.colors = Array.from({ length: 256 }, (_, j) => {
+    const v = j / 255 * (rgb.length - 1), i = Math.min(rgb.length - 2, Math.floor(v));
+    return 'rgb(' + rgb[i].map((c, k) => Math.round(c + (rgb[i + 1][k] - c) * (v - i))).join(',') + ')';
+  });
+}
+
+function mapValue(c, base, layer) {
+  if (layer === 'diff') return c.temp - base[c.id].temp;
+  if (layer === 'veg' || layer === 'impervious') return c[layer] * 100;
+  return c.temp;
+}
+
+function mapColor(c, base, layer) {
+  if (layer === 'use') return landColors[c.type];
+  if (c.type === 'water' && layer !== 'surface') return landColors.water;
+  const scale = palettes[layer];
+  return scale.colors[Math.round(UrbanHeat.clamp((mapValue(c, base, layer) - scale.min) / (scale.max - scale.min), 0, 1) * 255)];
+}
+
+function drawMap(canvas, cells, baseline, layer, selected, mask, t) {
+  const M = UrbanHeat;
+  const w = canvas.width, h = canvas.height, dx = w / M.W, dy = h / M.H;
+  const ctx = canvas.getContext('2d');
+  for (const c of cells) {
+    ctx.fillStyle = mapColor(c, baseline, layer);
+    ctx.fillRect(c.x * dx, c.y * dy, dx + 0.4, dy + 0.4);
+    if (c.road) {
+      ctx.fillStyle = '#192c3218';
+      ctx.fillRect(c.x * dx, c.y * dy, dx, dy);
+    }
+    if (mask?.has(c.id)) {
+      ctx.fillStyle = '#e3fb72';
+      ctx.fillRect(c.x * dx + dx * 0.18, c.y * dy + dy * 0.18, dx * 0.64, dy * 0.64);
+    }
+  }
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#17383a48';
+  ctx.beginPath();
+  for (let x = 0; x < M.W; x += 8) {
+    ctx.moveTo(x * dx, 0);
+    ctx.lineTo(x * dx, h);
+  }
+  for (let y = 0; y < M.H; y += 8) {
+    ctx.moveTo(0, y * dy);
+    ctx.lineTo(w, y * dy);
+  }
+  ctx.stroke();
+  if (selected !== null) {
+    const c = cells[selected];
+    ctx.strokeStyle = '#10171a';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(c.x * dx - 3, c.y * dy - 3, dx + 6, dy + 6);
+    ctx.strokeStyle = '#fff8d6';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(c.x * dx - 3, c.y * dy - 3, dx + 6, dy + 6);
+  }
+  const font = Math.min(36, Math.max(18, Math.round(10500 / (canvas.clientWidth || 850))));
+  ctx.font = '650 ' + font + 'px "Segoe UI", sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  for (const [key, x, y] of [['park', 25, 17], ['core', 47, 23], ['residential', 28, 33],
+    ['industrial', 75, 45], ['water', 15, 44], ['fringe', 78, 9]]) {
+    const label = key === 'water' ? (t('water') === 'Water' ? 'Aster Lake' : '紫苑湖') : t(key);
+    const width = ctx.measureText(label).width + 17;
+    ctx.fillStyle = '#101a20da';
+    ctx.fillRect(x * dx - width / 2, y * dy - font * 0.73, width, font * 1.46);
+    ctx.fillStyle = '#f3f7ef';
+    ctx.fillText(label, x * dx, y * dy);
+  }
+  ctx.textAlign = 'left';
+  ctx.font = font + 'px Consolas, monospace';
+  const pad = 12, boxW = 12 * dx + font;
+  ctx.fillStyle = '#101a20e5';
+  ctx.fillRect(pad, h - font * 2.6, boxW, font * 2.05);
+  ctx.fillStyle = '#f3f7ef';
+  ctx.fillText('1 ' + t('km'), pad + font / 2, h - font * 1.39);
+  ctx.fillRect(pad + font / 2, h - font * 0.93, 10 * dx, 3);
+  ctx.fillStyle = '#101a20e5';
+  ctx.fillRect(w - font * 2.35, pad, font * 1.8, font * 2.5);
+  ctx.fillStyle = '#f3f7ef';
+  ctx.textAlign = 'center';
+  ctx.fillText('↑', w - font * 1.45, pad + font * 0.8);
+  ctx.fillText('N', w - font * 1.45, pad + font * 1.75);
+}
+
+function chartFrame(canvas, xRange, yRange, xTicks, yTicks, xLabel, yLabel) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  if (!width || !height) return null;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const l = 58, r = width - 15, top = 12, bottom = height - 37;
+  const x = v => l + (r - l) * (v - xRange[0]) / (xRange[1] - xRange[0]);
+  const y = v => bottom - (bottom - top) * (v - yRange[0]) / (yRange[1] - yRange[0]);
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillStyle = '#a7b8ba';
+  ctx.strokeStyle = '#2d4045';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (const tick of yTicks) {
+    ctx.beginPath();
+    ctx.moveTo(l, y(tick));
+    ctx.lineTo(r, y(tick));
+    ctx.stroke();
+    ctx.fillText(tick, l - 6, y(tick));
+  }
+  ctx.textAlign = 'center';
+  for (const tick of xTicks) ctx.fillText(tick, x(tick), bottom + 10);
+  ctx.fillText(xLabel, (l + r) / 2, height - 9);
+  ctx.save();
+  ctx.translate(8, (top + bottom) / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText(yLabel, 0, 0);
+  ctx.restore();
+  return { ctx, x, y, bottom, top };
+}
+
+function drawHistogram(canvas, stats, countsLabel) {
+  const step = Math.ceil(Math.max(...stats.baseline, ...stats.current) / 400) * 100;
+  const end = step * 4;
+  const graph = chartFrame(canvas, [stats.low, stats.high], [0, end],
+    [16, 28, 40, 52, 64, 76], [0, step, 2 * step, 3 * step, end], '°C', countsLabel);
+  if (!graph) return;
+  const { ctx, x, y, bottom, top } = graph;
+  const width = x(stats.low + stats.step) - x(stats.low);
+  stats.current.forEach((count, i) => {
+    const left = x(stats.low + i * stats.step);
+    ctx.fillStyle = '#7dc7b3';
+    ctx.fillRect(left + 2, y(count), width - 4, bottom - y(count));
+    if (stats.baseline[i] > 0) {
+      ctx.strokeStyle = '#f5b184';
+      ctx.strokeRect(left + 0.5, y(stats.baseline[i]), width - 1, bottom - y(stats.baseline[i]));
+    }
+  });
+  ctx.strokeStyle = '#ffb892';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(x(UrbanHeat.HOT), top);
+  ctx.lineTo(x(UrbanHeat.HOT), bottom);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#ffb892';
+  ctx.textAlign = 'left';
+  ctx.fillText(UrbanHeat.HOT + ' °C', x(UrbanHeat.HOT) + 5, top + 8);
+}
+
+function drawScatter(canvas, stats, xLabel) {
+  const graph = chartFrame(canvas, [0, 100], [stats.low, stats.high],
+    [0, 25, 50, 75, 100], [16, 28, 40, 52, 64, 76], xLabel, '°C');
+  if (!graph) return;
+  const { ctx, x, y } = graph;
+  for (const c of stats.pointSample) {
+    ctx.fillStyle = landColors[c.type] + '92';
+    ctx.beginPath();
+    ctx.arc(x(c.veg * 100), y(c.temp), 2.25, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+}
+
+
+'use strict';
+const M = UrbanHeat;
+const $ = id => document.getElementById(id);
+const city = M.generate();
+const baseline = M.evaluate(city);
+const baseSummary = M.summary(baseline);
+const plans = M.comparePlans(city, baseline);
+const pages = ['map', 'analysis', 'planning', 'method'];
+let lang = 'en', layer = 'surface', view = 'current', selected = null, activePlan = null;
+let params = { ...M.defaults }, current = baseline, metrics = baseSummary, queued = 0, noticeTimer = 0;
+let page = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'map';
+const t = key => labels[lang][key];
+const format = (value, digits = 1) => value.toFixed(digits);
+const signed = (value, digits = 1) => Math.abs(value) < 0.5 * 10 ** -digits
+  ? (0).toFixed(digits)
+  : (value < 0 ? '−' : '+') + Math.abs(value).toFixed(digits);
+const colorDelta = n => n < -0.005 ? 'cool' : n > 0.005 ? 'heat' : '';
+const tab = (key, group, active) =>
+  '<button type="button" data-' + group + '="' + key + '" aria-pressed="' + active + '">' + t(key) + '</button>';
+const cellName = c => 'R' + String(c.y + 1).padStart(2, '0') + ' · C' + String(c.x + 1).padStart(2, '0');
+
+function metricsMarkup() {
+  const specs = [
+    ['mean', metrics.mean, baseSummary.mean, '°C', '°C'],
+    ['hot', metrics.pct, baseSummary.pct, '%', t('pp')],
+    ['p95', metrics.p95, baseSummary.p95, '°C', '°C']
+  ];
+  return specs.map(([name, value, base, unit, deltaUnit]) =>
+    '<div class="metric"><span>' + t(name) + '</span><strong>' + format(value) + ' ' + unit +
+    '</strong><small title="' + t('deltaNote') + '" class="' + colorDelta(value - base) + '">Δ ' +
+    signed(value - base) + ' ' + deltaUnit + '</small></div>').join('');
+}
+
+function buildControls() {
+  $('scope').innerHTML = ['developed', 'land', 'core', 'residential', 'industrial', 'park', 'fringe']
+    .map(key => '<option value="' + key + '">' + t(key) + '</option>').join('');
+  $('sliders').innerHTML = Object.entries(M.controls).map(([key, rule]) =>
+    '<div class="slider"><div><label for="slider-' + key + '">' + t(key) +
+    '</label><output id="value-' + key + '" for="slider-' + key + '"></output></div>' +
+    '<input type="range" id="slider-' + key + '" data-control="' + key + '" min="' +
+    rule.min + '" max="' + rule.max + '" step="1"><div class="ticks"><span>' + signed(rule.min, 0) +
+    '</span><span>' + signed(rule.max, 0) + ' ' + t('pp') + '</span></div></div>').join('');
+  $('presets').innerHTML = Object.keys(M.presets).map(key => tab(key, 'preset', false)).join('');
+  syncControls();
+}
+
+function syncControls() {
+  $('scope').value = params.scope;
+  for (const key of Object.keys(M.controls)) {
+    const slider = $('slider-' + key);
+    const display = signed(params[key], 0) + ' ' + t('pp');
+    slider.value = params[key];
+    slider.setAttribute('aria-valuetext', display);
+    $('value-' + key).textContent = display;
+  }
+  for (const b of $('presets').querySelectorAll('button')) {
+    const preset = M.presets[b.dataset.preset];
+    b.setAttribute('aria-pressed', Object.keys(M.controls).every(k => preset[k] === params[k]));
+  }
+}
+
+function renderMapChrome() {
+  $('layers').innerHTML = ['surface', 'diff', 'veg', 'impervious', 'use']
+    .map(key => tab(key, 'layer', layer === key)).join('');
+  if (activePlan) $('layers').insertAdjacentHTML('beforeend', tab('planLayer', 'layer', layer === 'planLayer'));
+  $('views').innerHTML = ['base', 'current', 'split'].map(key => tab(key, 'view', view === key)).join('');
+  for (const b of $('views').querySelectorAll('button')) b.disabled = layer === 'diff' || layer === 'planLayer';
+  $('views').hidden = layer === 'diff' || layer === 'planLayer';
+  const modes = layer === 'diff' || layer === 'planLayer' ? [layer] : view === 'split' ? ['base', 'current'] : [view];
+  $('map-area').classList.toggle('split', modes.length === 2);
+  $('map-area').innerHTML = modes.map(mode => '<div class="map-frame"><canvas width="1152" height="768" tabindex="0" data-mode="' +
+    mode + '" aria-label="' + t(mode) + ' · ' + t(layer) + ' · ' + t('query') +
+    '"></canvas><span class="map-tag">' + t(mode) + '</span></div>').join('');
+  const legend = $('map-legend');
+  const discrete = layer === 'use' || layer === 'planLayer';
+  legend.classList.toggle('discrete', discrete);
+  if (layer === 'use') {
+    legend.innerHTML = '<div class="map-key">' + M.classes.map(key =>
+      '<span class="legend-item"><i class="swatch" style="background:' + landColors[key] + '"></i>' + t(key) + '</span>').join('') + '</div>';
+  } else if (layer === 'planLayer') {
+    legend.innerHTML = '<div class="map-key"><span class="legend-item"><i class="swatch" style="background:#e3fb72"></i>' +
+      t('selected') + ' · ' + t(activePlan) + '</span><span class="legend-label">' + t('planPreview') + '</span></div>';
+  } else {
+    const s = palettes[layer];
+    const labels = layer === 'surface' ? ['≤26', '34', '42', '50', '≥58 °C'] :
+      layer === 'diff' ? ['≤−10', '−5', '0', '+5', '≥+10 °C'] : ['0', '25', '50', '75', '100%'];
+    const legendKey = { veg: 'legendVeg', impervious: 'legendImp', surface: 'fixedScale', diff: 'changeScale' }[layer];
+    legend.innerHTML = '<div><div class="ramp" style="background:linear-gradient(90deg,' + s.stops.join(',') +
+      ')"></div><div class="ticks">' + labels.map(x => '<span>' + x + '</span>').join('') +
+      '</div></div><div class="map-key"><span class="legend-label">' + t(legendKey) +
+      '</span>' + (layer === 'surface' ? '' : '<span class="legend-item"><i class="swatch" style="background:' +
+        landColors.water + '"></i>' + t('water') + '</span>') + '</div>';
+  }
+  paintMap();
+}
+
+function paintMap() {
+  for (const canvas of $('map-area').querySelectorAll('canvas')) {
+    const mode = canvas.dataset.mode;
+    drawMap(canvas, mode === 'base' || mode === 'planLayer' ? baseline : current, baseline,
+      mode === 'planLayer' ? 'surface' : layer, selected, mode === 'planLayer' ? plans[activePlan].mask : null, t);
+  }
+  const target = $('inspect');
+  if (selected === null) {
+    target.textContent = t('query');
+    return;
+  }
+  const b = baseline[selected], c = current[selected];
+  const shown = (view === 'base' && layer !== 'diff') || layer === 'planLayer' ? b : c;
+  const fields = ['veg', 'building', 'impervious', 'albedo'];
+  target.innerHTML = '<b>' + cellName(c) + ' · ' + t(c.type) + '</b><span>' +
+    t('eas') + ' ' + (c.x + 0.5) * M.CELL + ' m / ' + t('nor') + ' ' + (M.H - c.y - 0.5) * M.CELL +
+    ' m</span><span>' + t('base') + ' ' + format(b.temp) + ' °C → ' + t('current') + ' ' +
+    format(c.temp) + ' °C <b class="' + colorDelta(c.temp - b.temp) + '">(' + signed(c.temp - b.temp) +
+    ' °C)</b></span>' + fields.map(k => '<span>' + t(k) + ' <b>' +
+      (view === 'split' && !['diff', 'planLayer'].includes(layer)
+        ? format(b[k] * 100) + '% → ' + format(c[k] * 100)
+        : format(shown[k] * 100)) + '%</b></span>').join('');
+}
+
+function table(headers, rows) {
+  return '<div class="table-wrap"><table><thead><tr>' + headers.map(h => '<th scope="col">' + h +
+    '</th>').join('') + '</tr></thead><tbody>' + rows.map(row => '<tr>' +
+      row.map((v, i) => '<td' + (i ? ' class="num"' : '') + '>' + v + '</td>').join('') +
+      '</tr>').join('') + '</tbody></table></div>';
+}
+
+function groupTable(stats) {
+  return table(['classes', 'count', 'baselineC', 'currentC', 'dMean'].map(t), stats.groups.map(g =>
+    ['<i class="swatch" style="background:' + landColors[g.type] + '"></i> ' + t(g.type), g.n,
+      format(g.baseline, 2), format(g.current, 2), signed(g.current - g.baseline, 2)]));
+}
+
+function sensitivityTable() {
+  return table(['params', 'shift', 'dMean', 'dHot'].map(t), M.sensitivity(city, params, metrics).map(s =>
+    [t(s.key), signed(s.step, 0), signed(s.delta, 2), signed(s.hot, 2)]));
+}
+
+function renderAnalysis() {
+  const s = M.statistics(current, baseline);
+  $('analysis-page').innerHTML = '<h2>' + t('analysis') + '</h2><p>' + t('analysisIntro') + '</p><div class="charts">' +
+    '<article class="chart"><h3>' + t('histogram') + '</h3><p>' + t('histNote') +
+    '</p><canvas id="histogram" role="img" aria-label="' + t('histogram') + ' · ' + t('histNote') +
+    '"></canvas></article><article class="chart"><h3>' + t('scatter') + '</h3><p>' + t('scatterNote') +
+    ' = <b>' + format(s.r, 3) + '</b> · ' + t('points') + '</p><canvas id="scatter" role="img" aria-label="' +
+    t('scatter') + ' · r = ' + format(s.r, 3) + '"></canvas></article><article class="chart"><h3>' + t('groups') +
+    '</h3>' + groupTable(s) + '</article><article class="chart"><h3>' + t('sensitivity') + '</h3><p>' +
+    t('sensNote') + '</p>' + sensitivityTable() + '</article></div><div class="callout"><p>' + t('correlation') + '</p></div>';
+  drawHistogram($('histogram'), s, t('landCells'));
+  drawScatter($('scatter'), s, t('legendVeg'));
+}
+
+function clusterTable(buttons) {
+  const clusters = M.hotspots(current, baseline);
+  if (!clusters.length) return '<p>' + t('noHot') + '</p>';
+  const headers = ['rank', 'district', 'area', 'peak', 'dMean', 'locate'].map(t);
+  return table(headers, clusters.slice(0, 8).map((c, i) => [
+    i + 1, t(c.type), format(c.count * M.CELL ** 2 / 1e6, 2), format(c.peak.temp, 2), signed(c.change, 2),
+    buttons ? '<button class="quiet" type="button" data-locate="' + c.peak.id + '">' + t('show') + ' ' +
+      cellName(c.peak) + '</button>' : cellName(c.peak)
+  ]));
+}
+
+function plansTable() {
+  return table([t('planning'), t('count'), t('area'), t('dMean'), t('dHot')], Object.entries(plans)
+    .map(([key, p]) => [t(key), p.count, format(p.area, 3), signed(p.meanDelta, 3), signed(p.hotDelta, 3)]));
+}
+
+function planInterpretation() {
+  const mean = plans.targeted.meanDelta <= plans.dispersed.meanDelta ? 'targeted' : 'dispersed';
+  const hot = plans.targeted.hotDelta <= plans.dispersed.hotDelta ? 'targeted' : 'dispersed';
+  return t('planChoice')(t(mean), t(hot)) + ' ' + t('advice');
+}
+
+function renderPlanning() {
+  $('planning-page').innerHTML = '<h2>' + t('planning') + '</h2><p>' + t('planningIntro') +
+    '</p><div class="plan-grid">' + Object.entries(plans).map(([key, p]) => '<article class="plan-card"><h3>' +
+      t(key) + '</h3><p>' + p.count + ' ' + t('treated') + ' · ' + format(p.area, 3) + ' ' + t('conversion') +
+      '</p><strong>' + signed(p.meanDelta, 3) + ' °C</strong><p>' + t('dMean') + ' · ' + t('dHot') + ' ' +
+      signed(p.hotDelta, 3) + '</p><button class="quiet" type="button" data-plan="' + key + '">' + t('showPlan') +
+      '</button></article>').join('') + '</div><p>' + t('planBasis') + '</p><h3 class="section-title">' +
+    t('cluster') + '</h3><p>' + t('clusterNote') + '</p>' + clusterTable(true) +
+    '<div class="callout"><h3>' + t('priorities') + '</h3><p>' + planInterpretation() + '</p></div>';
+}
+
+function renderMethod() {
+  $('method-page').innerHTML = '<h2>' + t('method') + '</h2><p>' + t('methodIntro') +
+    '</p><div class="method-grid">' + ['geography', 'equation', 'forces', 'limits'].map(key =>
+      '<article class="sheet"><h3>' + t(key) + '</h3>' +
+      (key === 'equation' ? '<p class="formula">0 = Sabs + ε(L↓ − σTₖ⁴) + QF − LE − G − h(Ts − Ta)</p>' : '') +
+      '<p>' + t({ geography: 'geographyText', equation: 'equationText', forces: 'forceText', limits: 'limitText' }[key]) +
+      '</p></article>').join('') + '</div><p class="section-title">' + t('source') +
+    ' · <a href="https://www.epa.gov/heatislands/what-are-heat-islands" target="_blank" rel="noopener">U.S. EPA</a> · ' +
+    '<a href="https://doi.org/10.1002/qj.49710845502" target="_blank" rel="noopener">Oke (1982)</a></p>';
+}
+
+function renderPage() {
+  for (const key of pages) {
+    const section = $(key + '-page');
+    section.hidden = key !== page;
+  }
+  for (const link of $('nav').querySelectorAll('a')) {
+    if (link.hash === '#' + page) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  $('metrics').innerHTML = metricsMarkup();
+  if (page === 'map') renderMapChrome();
+  if (page === 'analysis') renderAnalysis();
+  if (page === 'planning') renderPlanning();
+  if (page === 'method') renderMethod();
+}
+
+function translate() {
+  $('notice').hidden = true;
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = 'UrbanHeat Lab — ' + t('hero');
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  $('language').textContent = lang === 'en' ? '中文' : 'English';
+  $('language').setAttribute('aria-label', lang === 'en' ? 'Switch to Chinese' : '切换为英文');
+  $('nav').setAttribute('aria-label', lang === 'en' ? 'Workspace' : '工作区');
+  $('layers').setAttribute('aria-label', lang === 'en' ? 'Map layer' : '地图图层');
+  $('views').setAttribute('aria-label', lang === 'en' ? 'Map comparison' : '地图对照');
+  $('nav').innerHTML = pages.map(key => '<a href="#' + key + '">' + t(key) + '</a>').join('');
+  buildControls();
+  renderPage();
+}
+
+function recalculate() {
+  if (queued) cancelAnimationFrame(queued);
+  queued = 0;
+  current = M.evaluate(city, params);
+  metrics = M.summary(current);
+  $('metrics').innerHTML = metricsMarkup();
+  if (page === 'map') paintMap();
+}
+
+function requestCalculation() {
+  syncControls();
+  if (layer === 'planLayer') {
+    layer = 'surface';
+    renderMapChrome();
+  }
+  if (!queued) queued = requestAnimationFrame(recalculate);
+}
+
+function download(body, name, mime) {
+  const href = URL.createObjectURL(new Blob([body], { type: mime }));
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 2000);
+  const notice = $('notice');
+  notice.textContent = t('downloaded') + ' · ' + name;
+  notice.hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { notice.hidden = true; }, 3600);
+}
+
+function exportCSV() {
+  if (queued) recalculate();
+  const fields = ['veg', 'impervious', 'building', 'albedo'];
+  const header = ['dataset', 'seed', 'cell_id', 'row_0', 'col_0', 'easting_m', 'northing_m', 'cell_area_m2',
+    'land_use', 'baseline_surface_c', 'scenario_surface_c', 'delta_surface_c', 'baseline_hot_land', 'scenario_hot_land',
+    ...fields.flatMap(k => ['baseline_' + k + '_fraction', 'scenario_' + k + '_fraction']),
+    'scope', ...Object.keys(M.controls).map(k => 'requested_' + k + '_pp'), 'hot_threshold_c'];
+  const rows = current.map(c => {
+    const b = baseline[c.id];
+    return ['Synthetic Data', M.SEED, c.id, c.y, c.x, (c.x + 0.5) * M.CELL, (M.H - c.y - 0.5) * M.CELL,
+      M.CELL ** 2, c.type, format(b.temp, 6), format(c.temp, 6), format(c.temp - b.temp, 6),
+      Number(c.type !== 'water' && b.temp >= M.HOT), Number(c.type !== 'water' && c.temp >= M.HOT),
+      ...fields.flatMap(k => [format(b[k], 6), format(c[k], 6)]), params.scope,
+      ...Object.keys(M.controls).map(k => params[k]), M.HOT].join(',');
+  });
+  download([header.join(','), ...rows].join('\r\n') + '\r\n', 'urbanheat-synthetic-cells.csv', 'text/csv;charset=utf-8');
+}
+
+function exportReport() {
+  if (queued) recalculate();
+  const stats = M.statistics(current, baseline);
+  const map = document.createElement('canvas');
+  map.width = 1152;
+  map.height = 768;
+  drawMap(map, current, baseline, 'surface', null, null, t);
+  const bins = stats.current.map((n, i) => {
+    const lo = stats.low + i * stats.step, hi = lo + stats.step;
+    const label = i === 0 ? '< ' + hi : i === stats.current.length - 1 ? '≥ ' + lo : lo + ' – < ' + hi;
+    return [label.replaceAll('<', '&lt;'), stats.baseline[i], n];
+  });
+  const requested = Object.keys(M.controls).map(k => [t(k), signed(params[k], 0) + ' ' + t('pp')]);
+  const headline = [['mean', baseSummary.mean, metrics.mean, '°C'], ['hot', baseSummary.pct, metrics.pct, '%'],
+    ['p95', baseSummary.p95, metrics.p95, '°C'], ['cover', baseSummary.veg * 100, metrics.veg * 100, '%']];
+  const doc = '<!doctype html><html lang="' + document.documentElement.lang +
+    '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UrbanHeat Lab · ' +
+    t('document') + '</title><style>body{font:16px system-ui;color:#233138;max-width:56rem;margin:2rem auto;padding:0 1rem}' +
+    'img{width:100%;height:auto}h2{margin-top:1.5em}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%}' +
+    'th,td{padding:.35rem .5rem;border-bottom:1px solid #bfc8cb;text-align:left}p{line-height:1.5}' +
+    '.swatch{display:inline-block;width:.7em;height:.7em}@media print{body{margin:0}figure{break-inside:avoid}}</style>' +
+    '<h1>UrbanHeat Lab · ' + t('document') + '</h1><p><strong>' + t('synthetic') + '</strong> · ' +
+    new Date().toISOString() + ' · ' + t('footer') + '</p><p>' + t('intro') + ' ' + t('thresholdNote') +
+    '</p><h2>' + t('params') + '</h2><p>' + t('scope') + ' · ' + t(params.scope) + '</p>' +
+    table([t('params'), t('shift')], requested) + '<h2>' + t('analysis') + '</h2>' +
+    table([t('analysis'), t('base'), t('current'), 'Δ'], headline.map(([key, b, c, unit]) =>
+      [t(key), format(b, 2) + ' ' + unit, format(c, 2) + ' ' + unit,
+        signed(c - b, 2) + ' ' + (unit === '%' ? t('pp') : unit)])) +
+    '<figure><img src="' + map.toDataURL('image/png') + '" alt="' + t('reportMap') + '"><figcaption>' + t('reportMap') +
+    ' · ≤26 / 34 / 42 / 50 / ≥58 °C</figcaption></figure><h2>' + t('histogram') + '</h2>' +
+    table(['°C', t('base'), t('current')], bins) + '<p>' + t('scatterNote') + ' = ' + format(stats.r, 3) +
+    '. ' + t('correlation') + '</p><h2>' + t('groups') + '</h2>' + groupTable(stats) +
+    '<h2>' + t('sensitivity') + '</h2><p>' + t('sensNote') + '</p>' + sensitivityTable() +
+    '<h2>' + t('planning') + '</h2><p>' + t('planBasis') + '</p>' + plansTable() +
+    '<h2>' + t('cluster') + '</h2><p>' + t('clusterNote') + '</p>' + clusterTable(false) +
+    '<p>' + planInterpretation() + '</p><h2>' + t('limits') + '</h2><p>' + t('forceText') + ' ' + t('limitText') + '</p></html>';
+  download(doc, 'urbanheat-scenario-report.html', 'text/html;charset=utf-8');
+}
+
+$('language').addEventListener('click', () => {
+  lang = lang === 'en' ? 'zh' : 'en';
+  translate();
+});
+$('scope').addEventListener('change', e => {
+  params.scope = e.target.value;
+  requestCalculation();
+});
+$('sliders').addEventListener('input', e => {
+  const key = e.target.dataset.control;
+  if (!key) return;
+  params[key] = Number(e.target.value);
+  requestCalculation();
+});
+$('presets').addEventListener('click', e => {
+  const key = e.target.closest('button')?.dataset.preset;
+  if (!key) return;
+  params = { ...M.presets[key], scope: params.scope };
+  requestCalculation();
+});
+$('reset').addEventListener('click', () => {
+  params = { ...M.defaults };
+  requestCalculation();
+});
+for (const group of ['layer', 'view']) {
+  $(group + 's').addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (group === 'layer') layer = btn.dataset.layer;
+    else view = btn.dataset.view;
+    renderMapChrome();
+    $(group + 's').querySelector('[aria-pressed="true"]')?.focus();
+  });
+}
+$('map-area').addEventListener('click', e => {
+  if (e.target.tagName !== 'CANVAS') return;
+  const rect = e.target.getBoundingClientRect();
+  const x = M.clamp(Math.floor((e.clientX - rect.left) / rect.width * M.W), 0, M.W - 1);
+  const y = M.clamp(Math.floor((e.clientY - rect.top) / rect.height * M.H), 0, M.H - 1);
+  selected = y * M.W + x;
+  paintMap();
+});
+$('map-area').addEventListener('keydown', e => {
+  const steps = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (!steps[e.key]) return;
+  e.preventDefault();
+  const c = city[selected ?? Math.floor(M.H / 2) * M.W + Math.floor(M.W / 2)];
+  const [dx, dy] = steps[e.key];
+  selected = M.clamp(c.y + dy, 0, M.H - 1) * M.W + M.clamp(c.x + dx, 0, M.W - 1);
+  paintMap();
+});
+$('planning-page').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  if (btn.dataset.plan) {
+    activePlan = btn.dataset.plan;
+    layer = 'planLayer';
+    selected = null;
+  } else {
+    selected = Number(btn.dataset.locate);
+    layer = 'surface';
+    view = 'current';
+  }
+  location.hash = 'map';
+});
+$('csv').addEventListener('click', exportCSV);
+$('report').addEventListener('click', exportReport);
+window.addEventListener('hashchange', () => {
+  if (queued) recalculate();
+  page = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'map';
+  renderPage();
+});
+window.addEventListener('resize', () => {
+  if (page === 'map') paintMap();
+  if (page === 'analysis') {
+    const stats = M.statistics(current, baseline);
+    drawHistogram($('histogram'), stats, t('landCells'));
+    drawScatter($('scatter'), stats, t('legendVeg'));
+  }
+});
+translate();
+</script>
+</body>
+</html>
