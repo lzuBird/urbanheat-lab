@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10171a">
+  <title>UrbanHeat Lab — Surface Heat Simulator</title>
+  <link rel="icon" href="data:,">
+  <!-- STYLE -->
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="#map" aria-label="UrbanHeat Lab">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span>UrbanHeat <strong>Lab</strong></span>
+      </a>
+      <nav id="nav" aria-label="Workspace"></nav>
+      <button id="language" class="quiet" type="button">中文</button>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <div>
+        <div class="eyebrow"><span class="beacon"></span><span data-t="workspace"></span></div>
+        <h1><span data-t="hero"></span><em>.</em></h1>
+        <p data-t="intro"></p>
+      </div>
+      <div class="exports">
+        <button type="button" class="quiet" id="csv"><span aria-hidden="true">↓</span> CSV</button>
+        <button type="button" class="primary" id="report"><span aria-hidden="true">↓</span> <span data-t="report"></span></button>
+      </div>
+    </section>
+    <div id="metrics" class="metrics" aria-live="polite"></div>
+    <section id="map-page" class="workspace">
+      <article class="panel map-card">
+        <div class="panel-head">
+          <div><h2 data-t="atlas"></h2><p data-t="atlasSub"></p></div>
+          <span class="synthetic"><span class="beacon"></span><span data-t="synthetic"></span></span>
+        </div>
+        <div class="map-toolbar">
+          <div id="layers" class="segmented" aria-label="Map layer"></div>
+          <div id="views" class="segmented views" aria-label="Map comparison"></div>
+        </div>
+        <div id="map-area"></div>
+        <div id="map-legend" class="map-legend"></div>
+        <div id="inspect" class="inspect" aria-live="polite"></div>
+      </article>
+      <aside class="panel controls">
+        <div class="panel-head"><div><h2 data-t="scenario"></h2><p data-t="scenarioSub"></p></div></div>
+        <div class="control-body">
+          <label class="field-label" for="scope" data-t="scope"></label>
+          <select id="scope"></select>
+          <p class="hint" data-t="sequential"></p>
+          <div id="sliders"></div>
+          <div class="preset-title" data-t="presets"></div>
+          <div id="presets" class="presets"></div>
+          <button class="reset" id="reset" type="button"><span aria-hidden="true">↺</span> <span data-t="reset"></span></button>
+        </div>
+      </aside>
+    </section>
+    <section id="analysis-page" class="panel page" hidden></section>
+    <section id="planning-page" class="panel page" hidden></section>
+    <section id="method-page" class="panel page" hidden></section>
+    <footer><span data-t="footer"></span><span data-t="footerScale"></span></footer>
+    <div id="notice" role="status" hidden></div>
+  </main>
+  <!-- SCRIPT -->
+</body>
+</html>
